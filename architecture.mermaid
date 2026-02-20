@@ -1,0 +1,41 @@
+graph TB
+    subgraph "External Interfaces"
+        SLACK[Slack Workspace]
+        TELEGRAM[Telegram]
+        GITHUB[GitHub API]
+        GOOGLE[Google Workspace]
+    end
+
+    subgraph "OpenClaw Core (AWS EC2)"
+        AGENT[Agent Loop<br/>Claude API]
+        BACKLOG[BACKLOG.md<br/>Task Queue]
+        CRON[Cron Scheduler<br/>systemd timer]
+        MEMORY[Memory Files<br/>MEMORY.md + daily logs]
+    end
+
+    subgraph "Execution Flow"
+        HEARTBEAT[Heartbeat Poll]
+        TASK_PULL[Pull Highest Priority Task]
+        EXECUTE[Execute Task]
+        REPORT[Report Results]
+        COMMIT[Commit BACKLOG Update]
+    end
+
+    CRON -->|Every 4hrs| HEARTBEAT
+    HEARTBEAT -->|Check HEARTBEAT.md| AGENT
+    AGENT -->|Read| BACKLOG
+    BACKLOG -->|Priority-sorted tasks| TASK_PULL
+    TASK_PULL --> EXECUTE
+    EXECUTE -->|Claude API reasoning| AGENT
+    EXECUTE -->|Read context| MEMORY
+    EXECUTE -->|Tool use| GITHUB
+    EXECUTE -->|Tool use| GOOGLE
+    EXECUTE --> REPORT
+    REPORT -->|Slack notification| SLACK
+    REPORT -->|Telegram message| TELEGRAM
+    REPORT --> COMMIT
+    COMMIT -->|git push| GITHUB
+    
+    style AGENT fill:#58a6ff
+    style BACKLOG fill:#3fb950
+    style CRON fill:#f0ad4e
